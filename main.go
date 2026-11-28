@@ -22,7 +22,8 @@ const (
 
 var client = &http.Client{Timeout: 15 * time.Second}
 
-// read all device tokens: copy db first (bark-server holds flock on the live file)
+// read all valid device tokens:[REDACTED] db first (bark-server holds flock on the live file).
+// keys with empty value are stale registrations (no APNs token) and are skipped.
 func deviceTokens() ([]string, error) {
 	src, err := os.Open(dbPath)
 	if err != nil {
@@ -53,7 +54,9 @@ func deviceTokens() ([]string, error) {
 			return fmt.Errorf("no device bucket")
 		}
 		return b.ForEach(func(k, v []byte) error {
-			keys = append(keys, string(k))
+			if len(v) > 0 {
+				keys = append(keys, string(k))
+			}
 			return nil
 		})
 	})
